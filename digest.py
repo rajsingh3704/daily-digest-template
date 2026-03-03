@@ -23,6 +23,8 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+from linkedin_signals import get_linkedin_signals, format_signals_for_prompt
+
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
@@ -338,7 +340,7 @@ Include any additional sections defined in the writing guide that have relevant 
     # Generation
     # ------------------------------------------------------------------
 
-    def generate_synopsis(self, documents: List[Dict], historical: List[Dict]) -> Dict:
+    def generate_synopsis(self, documents: List[Dict], historical: List[Dict], linkedin_signals: Optional[List[Dict]] = None) -> Dict:
         """Generate AI digest using Claude."""
         print("Generating digest with Claude...")
 
@@ -381,6 +383,14 @@ What changed this week that matters in 5 years?
 
         filter_context = self._build_filter_context()
         section_template = self._build_section_template()
+        linkedin_block = format_signals_for_prompt(linkedin_signals or [])
+
+        linkedin_section_instruction = ""
+        if linkedin_block:
+            linkedin_section_instruction = """
+<h2>LinkedIn / Talent Movement</h2>
+Based on the LINKEDIN / TALENT MOVEMENT SIGNALS provided above, report on hiring, departure, or headcount signals for portfolio companies. For each company with signals: <strong>[Company Name]</strong> → one bullet per item noting what the signal implies about company momentum, strategy, or health. Skip companies with no signals. If no signals were provided, omit this section entirely.
+"""
 
         prompt = f"""You are generating a personalized daily intelligence digest.
 
@@ -400,7 +410,10 @@ ALL ARTICLES:
 
 {historical_summary}
 
+{linkedin_block}
+
 {section_template}
+{linkedin_section_instruction}
 
 {weekly_section}
 
@@ -602,7 +615,9 @@ CRITICAL RULES:
 
         documents = self.filter_and_mark_documents(documents)
         historical = self.get_historical_synopses(days=7)
-        synopsis = self.generate_synopsis(documents, historical)
+        proxycurl_api_key = self.config.get("proxycurl_api_key")
+        linkedin_signals = get_linkedin_signals(self.filter_config, proxycurl_api_key)
+        synopsis = self.generate_synopsis(documents, historical, linkedin_signals)
         self.save_synopsis(synopsis)
         self.update_site_data()
         self.send_email(synopsis)

@@ -11,6 +11,8 @@
       "name": "Company Name",
       "description": "One-sentence description of what they do",
       "website": "company.com",
+      "linkedin_url": "https://www.linkedin.com/company/company-name/",
+      "_linkedin_note": "linkedin_url enables Proxycurl headcount/job data if proxycurl_api_key is set in ~/.daily_digest/config.json. Google News hiring signals are always fetched for free.",
       "contact_email": "founder@company.com",
       "keywords": ["keyword1", "keyword2", "relevant technology", "market they serve"],
       "competitors": ["competitor1", "competitor2"],
